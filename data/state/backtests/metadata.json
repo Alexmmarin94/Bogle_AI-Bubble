@@ -7,8 +7,8 @@
     "BND"
   ],
   "panel_start": "2012-01-03",
-  "panel_end": "2026-11-25",
-  "rows_prices": 3747,
-  "rows_returns": 3746,
+  "panel_end": "2026-11-27",
+  "rows_prices": 3748,
+  "rows_returns": 3747,
   "notes": "Prices use adjClose if present, otherwise close."
 }
