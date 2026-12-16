@@ -31,7 +31,7 @@
     }
   },
   "market_regime": {
-    "stress_score": 54.95262690469577,
+    "stress_score": 56.27934662508394,
     "stress_bucket": "MID_STRESS",
     "persistence": {
       "window_days": 7,
@@ -210,31 +210,31 @@
     "stress_score_recent": [
       {
         "date": "2026-12-07",
-        "stress_score": 53.23973176951755
+        "stress_score": 53.240630578131665
       },
       {
         "date": "2026-12-08",
-        "stress_score": 52.40466400209252
+        "stress_score": 52.40556451271948
       },
       {
         "date": "2026-12-09",
-        "stress_score": 51.37140935195885
+        "stress_score": 51.37231127156967
       },
       {
         "date": "2026-12-10",
-        "stress_score": 55.27419887705059
+        "stress_score": 55.2750914313363
       },
       {
         "date": "2026-12-11",
-        "stress_score": 53.88019822673971
+        "stress_score": 54.51040763128695
       },
       {
         "date": "2026-12-14",
-        "stress_score": 54.87517910068529
+        "stress_score": 55.50302076067148
       },
       {
         "date": "2026-12-15",
-        "stress_score": 54.95262690469577
+        "stress_score": 56.27934662508394
       }
     ]
   },
