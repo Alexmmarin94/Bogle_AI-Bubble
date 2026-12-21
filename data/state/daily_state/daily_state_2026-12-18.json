@@ -31,7 +31,7 @@
     }
   },
   "market_regime": {
-    "stress_score": 54.22843759170157,
+    "stress_score": 52.4817641515249,
     "stress_bucket": "MID_STRESS",
     "persistence": {
       "window_days": 7,
@@ -234,7 +234,7 @@
       },
       {
         "date": "2026-12-18",
-        "stress_score": 54.22843759170157
+        "stress_score": 52.4817641515249
       }
     ]
   },
