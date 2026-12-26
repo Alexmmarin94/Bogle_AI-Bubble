@@ -1,0 +1,2 @@
+close_date,captured_utc,revision,last_review,ready,vol_rank,drawdown,tech_rank,stress_days,tech_days,stress_on,tech_on,if_review_VTI,if_review_VXUS,if_review_BND
+2026-12-24,2026-12-26T22:59:43.916736+00:00,0d7b73fdbc08e368a53059c32cc7b277c29ef6c9,2026-12-15,True,0.9007936507936508,-0.04682672130537957,0.04497354497354497,1,0,False,False,0.56,0.24,0.2
