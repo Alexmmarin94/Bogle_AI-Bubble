@@ -2,63 +2,73 @@ from dataclasses import replace
 
 import pandas as pd
 import streamlit as st
-from lab.backtest import Plan, average_mix_check, paired_interval, summarize
-from lab.market import START, fingerprint
+from lab.backtest import (
+    NO_SALES,
+    REBALANCE,
+    SPLIT,
+    Plan,
+    average_mix_check,
+    coincident,
+    paired_interval,
+    scenario_paths,
+    summarize,
+)
+from lab.date_controls import investment_window
+from lab.market import fingerprint
 from lab.policy import ASSETS, COMBINED, FIXED, STRESS, WORLD, Policy
 from lab.ui import cash, chart, pp, result, section, snapshot, stats, table, title
 
 title(
     "Backtest",
-    "Do the rules earn their cost?",
-    "All strategies use the same deposits, dates and fee schedule. Compare the stress rule with the fixed mix, then isolate the incremental effect of tech leadership.",
+    "Compare portfolio strategies",
+    "See what the same deposits would have earned under different investment rules. All periods end at a confirmed market close.",
 )
 market = snapshot()
-limit = market.prices.index[-1].date()
 with st.container(border=True):
-    a, b, c = st.columns([1.5, 1, 1])
-    dates = a.date_input(
-        "Investment period",
-        (START.date(), limit),
-        min_value=START.date(),
-        max_value=limit,
-        format="DD/MM/YYYY",
+    dates = investment_window(market.prices.index)
+    st.caption(
+        f"Quick periods end on {market.prices.index[-1]:%d %b %Y}, the latest common close. Both dates are inclusive."
     )
-    initial = b.number_input("Initial USD", 1.0, 1e10, 1000.0, step=100.0)
-    contribution = c.number_input("USD on the 1st & 15th", 0.0, 1e8, 250.0, step=50.0)
-    a, b, c, d = st.columns([1.5, 1, 1, 1])
+with st.expander("Cash flows, trading costs and signal settings"):
+    a, b, c = st.columns(3)
+    initial = a.number_input("Initial USD", 1.0, 1e10, 1000.0, step=100.0)
+    contribution = b.number_input("USD on the 1st & 15th", 0.0, 1e8, 250.0, step=50.0)
     sales = (
-        a.selectbox("Execution", ["Full rebalance", "Contributions only"])
+        c.selectbox("Matched strategies", ["Full rebalance", "Contributions only"])
         == "Full rebalance"
     )
-    bps = b.number_input("Trading cost · bp", 0.0, 100.0, 5.0, step=1.0)
-    lag = c.selectbox("Lag · sessions", [1, 2, 5])
-    threshold = d.selectbox("Percentile cutoff", [85, 90, 95], index=1)
+    a, b, c = st.columns(3)
+    bps = a.number_input("Trading cost · bp", 0.0, 100.0, 5.0, step=1.0)
+    lag = b.selectbox("Lag · sessions", [1, 2, 5])
+    threshold = c.selectbox("Percentile cutoff", [85, 90, 95], index=1)
     st.caption(
-        "Start and end dates use traded sessions inside the selected window. A scheduled contribution on the first day is added to the initial investment. Orders use earlier signals."
+        "A deposit scheduled on the first day is added to the initial investment. Signals use earlier closes. New investment dates restart holdings and preserve earlier signal history."
     )
-if len(dates) != 2 or len(market.prices.loc[str(dates[0]) : str(dates[-1])]) < 2:
-    st.info("Select a period with at least two trading days.")
-    st.stop()
 plan = Plan(initial, contribution, bps, sales)
 policy = Policy(threshold / 100, lag)
 stamp = fingerprint()
 runs, ledgers = result(stamp, plan, policy, *dates)
 fixed = runs[FIXED]
+paths = scenario_paths(market.prices, runs, ledgers, plan)
+mode = "Full rebalance" if sales else "Contributions only"
+other = NO_SALES if sales else REBALANCE
 metrics = {k: summarize(v) for k, v in runs.items()}
 st.caption(
-    f"{fixed.index[0]:%d %b %Y} – {fixed.index[-1]:%d %b %Y}  ·  {len(fixed):,} common sessions  ·  {cash(fixed.flow.sum())} deposited  ·  USD, nominal, before tax"
+    f"{fixed.index[0]:%d %b %Y} – {fixed.index[-1]:%d %b %Y}  ·  {len(fixed):,} common sessions  ·  {cash(fixed.flow.sum())} deposited  ·  {mode}  ·  {bps:g} bp  ·  USD, pre-tax"
 )
 stats(
     [
         ("Fixed mix", cash(metrics[FIXED]["Ending wealth"]), "Ending wealth"),
         (
             "Stress effect",
-            cash(metrics[STRESS]["Ending wealth"] - metrics[FIXED]["Ending wealth"]),
+            cash(metrics[STRESS]["Ending wealth"] - metrics[FIXED]["Ending wealth"], 2),
             "Stress only − fixed",
         ),
         (
             "Tech effect",
-            cash(metrics[COMBINED]["Ending wealth"] - metrics[STRESS]["Ending wealth"]),
+            cash(
+                metrics[COMBINED]["Ending wealth"] - metrics[STRESS]["Ending wealth"], 2
+            ),
             "Combined − stress only",
         ),
         (
@@ -69,34 +79,98 @@ stats(
     ]
 )
 with st.container(border=True):
-    a, b = st.columns([3, 1])
-    view = a.radio(
+    section(
+        "Portfolio paths",
+        "Drag a rectangle to zoom. Double-click to reset. Use the date controls above to recalculate the whole simulation.",
+    )
+    view = st.radio(
         "Chart",
-        ["Growth of $1", "Drawdown", "Wealth", "Gap vs fixed", "Equity weight"],
+        [
+            "Wealth",
+            "Return",
+            "Growth of $1",
+            "Drawdown",
+            "Gap vs fixed",
+            "Equity weight",
+        ],
         horizontal=True,
         label_visibility="collapsed",
     )
-    include = b.checkbox("Include VT", value=False)
-    visible = {k: v for k, v in runs.items() if include or k != WORLD}
-    if view == "Gap vs fixed":
-        chart(
-            {k: v.wealth - fixed.wealth for k, v in visible.items() if k != FIXED},
-            "$,.0f",
-            threshold=0,
-        )
-    elif view == "Equity weight":
-        chart({k: 1 - v.BND if k != WORLD else v.VT for k, v in visible.items()}, ".0%")
+    options = [WORLD, SPLIT, FIXED, STRESS, COMBINED, other]
+    with st.expander("Choose strategies and see how they trade"):
+        selected = st.multiselect("Visible strategies", options, default=options)
+        st.markdown(f"""
+- **VT equity** invests everything in global equities. It has a different risk budget.
+- **Fixed split** buys VTI, VXUS and BND with 56%, 24% and 20% of each deposit. Existing holdings drift.
+- **Fixed mix**, **Stress only** and **Stress + tech** use the same execution policy ({mode.lower()}). Their targets are strategic, stress-adjusted and stress-plus-tech-adjusted, respectively.
+- **{other}** applies the same combined targets with the other execution policy. The no-sales policy directs deposits toward underweight funds.
+""")
+    visible = {k: paths[k] for k in selected}
+    if not visible:
+        st.info("Select a strategy above to display its path.")
     else:
-        field, fmt = {
-            "Growth of $1": ("index", "$.2f"),
-            "Drawdown": ("drawdown", ".1%"),
-            "Wealth": ("wealth", "$,.0f"),
-        }[view]
-        chart({k: v[field] for k, v in visible.items()}, fmt)
-    table(visible)
-    st.caption(
-        "TWR removes deposits. Wealth includes them. Sales / year sums the fraction sold at each rebalance and divides by elapsed years. VT is an all-equity reference with a different risk budget. Annualized figures require one year."
+        if view == "Gap vs fixed":
+            ys = {k: v.wealth - fixed.wealth for k, v in visible.items()}
+            fmt = "$,.2f"
+        elif view == "Equity weight":
+            ys = {k: 1 - v.BND if k != WORLD else v.VT for k, v in visible.items()}
+            fmt = ".2%"
+        elif view == "Growth of $1":
+            ys = {k: v["index"] for k, v in visible.items()}
+            fmt = "$.4f"
+        elif view == "Return":
+            ys = {k: v["index"] - 1 for k, v in visible.items()}
+            fmt = ".2%"
+        else:
+            field, fmt = (
+                ("wealth", "$,.2f") if view == "Wealth" else ("drawdown", ".2%")
+            )
+            ys = {k: v[field] for k, v in visible.items()}
+        chart(ys, fmt, height=425, interactive=True)
+        for group in coincident(ys):
+            st.caption("Same line throughout this window  ·  " + "  =  ".join(group))
+        table(visible, reference=fixed)
+        st.caption(
+            "Wealth includes deposits. Return (TWR) and drawdown remove their effect. The table covers the investment period, including dates outside a chart zoom. Annualized figures require one year."
+        )
+with st.container(border=True):
+    section(
+        "What did the signals add?",
+        f"Dollar difference from Fixed mix · {mode.lower()} · same deposits and costs. The zero line represents the fixed portfolio.",
     )
+    gaps = {k: runs[k].wealth - fixed.wealth for k in (STRESS, COMBINED)}
+    current = ledgers[COMBINED].loc[fixed.index[0] : fixed.index[-1]]
+    counts = {
+        k: int(
+            (
+                ledgers[k].loc[current.index, list(ASSETS)]
+                != ledgers[FIXED].loc[current.index, list(ASSETS)]
+            )
+            .any(axis=1)
+            .sum()
+        )
+        for k in (STRESS, COMBINED)
+    }
+    if max(v.abs().max() for v in gaps.values()) < 1.0e-8:
+        st.info(
+            "All three matched strategies have the same wealth path for this period. There is no gap to plot."
+        )
+    else:
+        chart(gaps, "$,.2f", height=245, interactive=True, threshold=0)
+        if coincident(gaps):
+            st.caption("Both signals produce the same wealth path in this period.")
+    if len(current):
+        st.caption(
+            "  ·  ".join(
+                f"{k} differed from the fixed target at {counts[k]} of {len(current)} reviews and ended {cash(v.iloc[-1], 2)} versus fixed"
+                for k, v in gaps.items()
+            )
+            + "."
+        )
+    else:
+        st.caption(
+            "No review fell inside this period. All three started from the same weights."
+        )
 with st.expander("How much comes from changing weights over time?"):
     check = average_mix_check(market.prices.loc[fixed.index], ledgers[COMBINED], plan)
     if check is None:
@@ -153,8 +227,8 @@ if rows:
         "100 bp = 1 percentage point. 2,000 paired circular resamples. Serial dependence beyond a block, model selection, future regimes and unreleased information are outside these intervals. No adjustment for multiple comparisons."
     )
 else:
-    st.info(
-        f"Intervals require at least {max(504, 8 * block)} return observations. Try a longer window or shorter blocks."
+    st.caption(
+        f"The selected period is valid. Bootstrap intervals are hidden for samples shorter than {max(504, 8 * block)} returns."
     )
 with st.expander("Sensitivity to assumptions"):
     st.write(
@@ -239,9 +313,21 @@ else:
     st.info(
         "There were no scheduled executions in this window. Only the initial deposit was invested."
     )
-daily = pd.concat(runs, names=["strategy", "date"]).reset_index()
+daily = pd.concat(paths, names=["strategy", "date"]).reset_index()
 daily = daily.assign(
-    cost_bps=bps, allow_sales=sales, lag_sessions=lag, cutoff=threshold / 100
+    cost_bps=bps,
+    allow_sales=daily["strategy"].map(
+        {
+            WORLD: False,
+            SPLIT: False,
+            FIXED: sales,
+            STRESS: sales,
+            COMBINED: sales,
+            other: not sales,
+        }
+    ),
+    lag_sessions=lag,
+    cutoff=threshold / 100,
 )
 st.download_button(
     "Download daily accounting",

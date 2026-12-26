@@ -20,7 +20,7 @@ The default simulation starts in January 2012. It invests USD 1,000 plus USD 250
 - **Overview** compares ending balances, compound growth and drawdown. Growth of one dollar excludes deposits.
 - **Portfolio** calculates purchases, sales, estimated costs, remaining drift and the minimum contribution needed to rebalance without selling.
 - **Signals** explains stress, leadership, rolling ranks and confirmation. Revised FRED figures are context only.
-- **Backtest** compares matched policies, paired block intervals and sensitivity scenarios, with downloadable daily accounting and full decision ledgers.
+- **Backtest** shows six wealth paths by default. It includes a fixed split of new money with no sales, both signal execution modes, the matched comparisons and VT. Choose a quick period, edit either date or drag the date slider to rerun. Chart zoom only changes the view. Separate dollar gaps and overlap labels make close paths easier to interpret.
 - **Method** documents assumptions, signal timing, warm-up, data checks and limits.
 
 ### Interpretation

@@ -1,12 +1,21 @@
 """Close-to-close portfolio accounting with external cash flows and two-sided costs."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
 
 from .market import ASSETS, START
-from .policy import BASE, DEFAULT_POLICY, FIXED, MODELS, WORLD, decisions, features
+from .policy import (
+    BASE,
+    COMBINED,
+    DEFAULT_POLICY,
+    FIXED,
+    MODELS,
+    WORLD,
+    decisions,
+    features,
+)
 
 
 @dataclass(frozen=True)
@@ -46,7 +55,7 @@ def execute(holdings, weights, cash, rate, sales):
     return after, revised, np.maximum(holdings - after, 0.0).sum()
 
 
-def simulate(panel, ledger, plan, world=False):
+def simulate(panel, ledger, plan, world=False, *, fixed_split=False):
     """Mark to market, issue units for cash at the close, then charge trading costs."""
     assets = ["VT"] if world else list(ASSETS)
     prices = panel[assets].to_numpy(dtype=float)
@@ -83,9 +92,15 @@ def simulate(panel, ledger, plan, world=False):
             if i in orders:
                 flow += plan.contribution
             target = np.ones(1) if world else orders.get(i, np.array(BASE))
-            holdings, fee, sold = execute(
-                holdings, target, flow, plan.bps / 10000, plan.sales
-            )
+            if fixed_split:
+                # Allocate only the incoming dollars, irrespective of past drift.
+                net = flow / (1 + plan.bps / 10000)
+                holdings += net * np.array(BASE)
+                fee = flow - net
+            else:
+                holdings, fee, sold = execute(
+                    holdings, target, flow, plan.bps / 10000, plan.sales
+                )
         growth = before / wealth if i else 1.0
         wealth = holdings.sum()
         growth *= wealth / (before + flow)
@@ -182,3 +197,34 @@ def average_mix_check(panel, ledger, plan):
     mean = constant[list(ASSETS)].mean()
     constant.loc[:, list(ASSETS)] = mean.to_numpy()
     return mean, simulate(panel, constant, plan)
+
+
+SPLIT = "Fixed split"
+NO_SALES = "Signals · no sales"
+REBALANCE = "Signals · rebalance"
+
+
+def scenario_paths(prices, runs, ledgers, plan):
+    """Add the two legacy execution comparisons without changing the paired tests."""
+    panel = prices.loc[runs[FIXED].index]
+    other = replace(plan, sales=not plan.sales)
+    return {
+        **runs,
+        SPLIT: simulate(panel, ledgers[FIXED], plan, fixed_split=True),
+        NO_SALES if plan.sales else REBALANCE: simulate(
+            panel, ledgers[COMBINED], other
+        ),
+    }
+
+
+def coincident(series):
+    """Group only series identical along the entire plotted path up to float noise."""
+    groups = []
+    for name, y in series.items():
+        for group in groups:
+            if np.allclose(y, series[group[0]], rtol=1.0e-12, atol=1.0e-12):
+                group.append(name)
+                break
+        else:
+            groups.append([name])
+    return [group for group in groups if len(group) > 1]

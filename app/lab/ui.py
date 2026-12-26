@@ -7,11 +7,19 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from .backtest import Plan, compare, summarize
+from .backtest import NO_SALES, REBALANCE, SPLIT, Plan, compare, summarize
 from .market import ASSETS, START, fingerprint, load_market
 from .policy import BASE, COMBINED, DEFAULT_POLICY, FIXED, STRESS, WORLD, features
 
-COLORS = {FIXED: "#103c4c", STRESS: "#ad6809", COMBINED: "#008575", WORLD: "#8176ab"}
+COLORS = {
+    FIXED: "#103c4c",
+    STRESS: "#ad6809",
+    COMBINED: "#008575",
+    WORLD: "#7251ac",
+    SPLIT: "#307db5",
+    NO_SALES: "#ba475a",
+    REBALANCE: "#ba475a",
+}
 FUND_COLORS = ("#69dfbb", "#83b6f2", "#ffcd79")
 NAMES = ("US stocks", "Ex-US", "US bonds")
 PLAN = Plan()
@@ -76,8 +84,8 @@ def stats(items):
     st.html(f'<div class="metrics" style="--n:{len(items)}">{body}</div>')
 
 
-def cash(value):
-    return f"{'−' if value < 0 else ''}${abs(value):,.0f}"
+def cash(value, decimals=0):
+    return f"{'−' if value < 0 else ''}${abs(value):,.{decimals}f}"
 
 
 def pp(value):
@@ -95,7 +103,14 @@ def mix(weights=BASE):
 
 
 def chart(
-    series, fmt=".1%", colors=None, height=345, shaded=False, ylabel="", threshold=None
+    series,
+    fmt=".1%",
+    colors=None,
+    height=345,
+    shaded=False,
+    ylabel="",
+    threshold=None,
+    interactive=False,
 ):
     colors = colors or COLORS
     fig = go.Figure()
@@ -106,7 +121,19 @@ def chart(
             y=y,
             name=name,
             mode="lines",
-            line=dict(width=2.1, color=color),
+            line=dict(
+                width=2.1,
+                color=color,
+                dash={
+                    STRESS: "dot",
+                    SPLIT: "longdash",
+                    NO_SALES: "dashdot",
+                    REBALANCE: "dashdot",
+                    COMBINED: "dash",
+                }.get(name, "solid")
+                if interactive
+                else "solid",
+            ),
             fill="tozeroy" if shaded else None,
             fillcolor="rgba(0,133,117,0.09)",
             hovertemplate=name + "  %{y:" + fmt + "}<extra></extra>",
@@ -124,13 +151,13 @@ def chart(
         paper_bgcolor="rgba(0,0,0,0)",
         legend=dict(orientation="h", y=1.04, x=0, yanchor="bottom"),
         showlegend=len(series) > 1,
-        dragmode=False,
+        dragmode="zoom" if interactive else False,
         xaxis=dict(
             automargin=True,
             showgrid=False,
             showline=False,
             nticks=7,
-            fixedrange=True,
+            fixedrange=not interactive,
             hoverformat="%d %b %Y",
         ),
         yaxis=dict(
@@ -140,21 +167,29 @@ def chart(
             gridcolor="#e1e9e7",
             zeroline=False,
             title=ylabel,
-            fixedrange=True,
+            fixedrange=not interactive,
         ),
     )
     st.plotly_chart(
         fig,
         use_container_width=True,
-        config={"displayModeBar": False, "scrollZoom": False},
+        config={
+            "displayModeBar": "hover" if interactive else False,
+            "displaylogo": False,
+            "scrollZoom": False,
+            "modeBarButtonsToRemove": ["select2d", "lasso2d"],
+            "doubleClick": "reset",
+        },
         theme=None,
     )
 
 
-def table(runs):
+def table(runs, reference=None):
     df = pd.DataFrame({k: summarize(v) for k, v in runs.items()}).T
+    if reference is not None:
+        df.insert(1, "vs fixed", df["Ending wealth"] - reference.wealth.iloc[-1])
     for col in df:
-        if col in ("Ending wealth", "Costs"):
+        if col in ("Ending wealth", "Costs", "vs fixed"):
             df[col] = df[col].map(lambda v: f"${v:,.2f}")
         elif col not in ("Trough", "Recovered"):
             df[col] = df[col].map(lambda v: f"{v:.2%}" if np.isfinite(v) else "—")

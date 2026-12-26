@@ -1,6 +1,6 @@
 ### 1 · A matched comparison
 
-The question is how much a small tactical change adds after trading costs. The fixed reference targets **56% VTI, 24% VXUS and 20% BND**. All three portfolios share the same funding, trading convention and instruments. The fourth series, VT, is a global equity reference with no dedicated bond allocation.
+The question is how much a small tactical change adds after trading costs. The fixed reference targets **56% VTI, 24% VXUS and 20% BND**. All three portfolios share the same funding, trading convention and instruments. VT provides a global equity reference with no dedicated bond allocation. Two additional paths separate execution choices. **Fixed split** always allocates new money 56/24/20 without correcting drift. The combined **Signals** strategy is also shown with the opposite selling policy. The paired tests still compare only strategies with the same execution policy.
 
 | Portfolio | Rule | Comparison |
 |---|---|---|
@@ -24,6 +24,8 @@ At each review the bond target moves toward 25% under confirmed stress and 20% o
 The maximum change per fund per review is **2 percentage points**. First set the bond target, then clip the desired US weight to satisfy both stock funds' step limits. VXUS gets the balance. Equity targets remain between 75% and 80%. These limits apply to **targets**. Price drift and limited deposits can put actual holdings outside them.
 
 ### 4 · Timing and trading costs
+
+Quick periods count back from the latest common traded close. Both boundaries are inclusive. Non-trading starts roll forward and ends roll back. A window with fewer than two closes expands to use the previous available close as well, with a notice. Date controls restart the investment. Dragging a box on the chart changes only the view. Coincident curves have matching values throughout the plotted period within numerical tolerance.
 
 Reviews occur at the first common traded close on or after the 1st and 15th. Signals use the previous common close by default. A longer lag can be selected. Dates before the investment start contribute to signal history and target memory. The initial deposit goes to the fixed mix unless the start is a review date. A scheduled deposit on that date also enters the account.
 
