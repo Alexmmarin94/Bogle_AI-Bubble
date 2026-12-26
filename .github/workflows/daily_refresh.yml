@@ -32,16 +32,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Write Streamlit secrets.toml
-        run: |
-          mkdir -p .streamlit
-          cat > .streamlit/secrets.toml << 'EOF'
-          ${{ secrets.STREAMLIT_SECRETS_TOML }}
-          EOF
-
       - name: Run daily update pipeline
-        run: |
-          python scripts/99_update_all.py
+        env:
+          STREAMLIT_SECRETS_TOML: ${{ secrets.STREAMLIT_SECRETS_TOML }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+        run: python scripts/99_update_all.py
 
       - name: Commit and push updated artifacts
         run: |
@@ -49,7 +45,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add -A
+          git add -- data/raw/tiingo/*.parquet data/raw/fred/*.parquet data/state/
+          if git ls-files --error-unmatch .streamlit/secrets.toml >/dev/null 2>&1; then exit 1; fi
 
           # No-op if nothing changed
           if git diff --cached --quiet; then

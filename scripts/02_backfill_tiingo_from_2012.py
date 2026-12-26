@@ -32,6 +32,12 @@ def repo_root() -> Path:
 
 
 def load_secrets_toml(path: Path) -> Dict[str, Any]:
+    bundle = os.getenv("STREAMLIT_SECRETS_TOML", "").strip()
+    if bundle:
+        try:
+            return tomli.loads(bundle)
+        except ValueError:
+            raise RuntimeError("Invalid Actions TOML secret") from None
     if not path.exists():
         raise RuntimeError(f"Missing secrets file: {path}")
     with path.open("rb") as f:
@@ -110,18 +116,18 @@ def fetch_tiingo_eod(
     timeout: int = 60,
 ) -> pd.DataFrame:
     url = TIINGO_EOD_URL_TMPL.format(ticker=ticker)
-    params: Dict[str, str] = {"token": token}
+    params: Dict[str, str] = {}
     if start_date:
         params["startDate"] = start_date
     if end_date:
         params["endDate"] = end_date
 
-    r = session.get(url, params=params, timeout=timeout)
     try:
-        r.raise_for_status()
-    except requests.HTTPError as e:
-        head = (r.text or "")[:500]
-        raise requests.HTTPError(f"Tiingo HTTP error for {ticker}: {e} | response_head={head}") from e
+        r = session.get(url, params=params, headers={"Authorization": f"Token {token}"}, timeout=timeout, allow_redirects=False)
+        if r.status_code != 200:
+            raise RuntimeError(f"Tiingo error for {ticker}: HTTP {r.status_code}")
+    except requests.RequestException:
+        raise RuntimeError(f"Tiingo request failed for {ticker}") from None
 
     data = r.json()
     if not data:
@@ -163,8 +169,9 @@ def main() -> None:
     root = repo_root()
 
     # Match your existing "working" approach
-    secrets = load_secrets_toml(root / ".streamlit" / "secrets.toml")
-    token = require_secret(secrets, "TIINGO_API_KEY")
+    token = os.getenv("TIINGO_API_KEY", "").strip() or require_secret(
+        load_secrets_toml(root / ".streamlit" / "secrets.toml"), "TIINGO_API_KEY"
+    )
 
     cfg = read_yaml(root / "config" / "tiingo_universe.yml")
     tickers = parse_tickers(cfg)

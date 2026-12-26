@@ -1,3 +1,13 @@
 # IMF structures are stored outside git (GitHub Releases)
 data/raw/imf/structures/*.xml
 data/raw/imf/structures/*.xml.gz
+
+# Credentials stay local or in GitHub Actions.
+.streamlit/secrets.toml
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc

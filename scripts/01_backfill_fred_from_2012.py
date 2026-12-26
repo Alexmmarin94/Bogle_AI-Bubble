@@ -30,6 +30,12 @@ def ensure_dir(p: Path) -> None:
 
 
 def load_secrets_toml(path: Path) -> Dict[str, Any]:
+    bundle = os.getenv("STREAMLIT_SECRETS_TOML", "").strip()
+    if bundle:
+        try:
+            return tomli.loads(bundle)
+        except ValueError:
+            raise RuntimeError("Invalid Actions TOML secret") from None
     if not path.exists():
         return {}
     with path.open("rb") as f:
@@ -105,9 +111,12 @@ def fetch_series(api_key: str, sid: str, start: str, end: Optional[str] = None) 
     if end:
         params["observation_end"] = end
 
-    r = requests.get(FRED_BASE, params=params, timeout=60)
+    try:
+        r = requests.get(FRED_BASE, params=params, timeout=60, allow_redirects=False)
+    except requests.RequestException:
+        raise RuntimeError(f"FRED request failed for {sid}") from None
     if r.status_code != 200:
-        raise RuntimeError(f"FRED error {sid}: {r.status_code} {r.text[:200]}")
+        raise RuntimeError(f"FRED error {sid}: {r.status_code}")
     obj = r.json()
     obs = obj.get("observations", [])
     if not isinstance(obs, list) or not obs:
@@ -187,8 +196,8 @@ def main() -> None:
 
             time.sleep(SLEEP_SECONDS)
 
-        except Exception as e:
-            print(f"[ERROR] {sid}: {e}")
+        except Exception:
+            print(f"[ERROR] Could not update {sid}")
             time.sleep(2.0)
             continue
 
