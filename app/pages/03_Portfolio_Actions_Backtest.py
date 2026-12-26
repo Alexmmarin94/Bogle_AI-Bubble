@@ -86,8 +86,8 @@ with st.container(border=True):
     view = st.radio(
         "Chart",
         [
+            "Return (TWR)",
             "Wealth",
-            "Return",
             "Growth of $1",
             "Drawdown",
             "Gap vs fixed",
@@ -118,7 +118,7 @@ with st.container(border=True):
         elif view == "Growth of $1":
             ys = {k: v["index"] for k, v in visible.items()}
             fmt = "$.4f"
-        elif view == "Return":
+        elif view == "Return (TWR)":
             ys = {k: v["index"] - 1 for k, v in visible.items()}
             fmt = ".2%"
         else:
@@ -126,6 +126,10 @@ with st.container(border=True):
                 ("wealth", "$,.2f") if view == "Wealth" else ("drawdown", ".2%")
             )
             ys = {k: v[field] for k, v in visible.items()}
+        if view == "Return (TWR)":
+            st.caption(
+                "Cumulative time-weighted return after trading costs. Deposits do not count as gains. Choose Wealth for account balances or Gap vs fixed for small differences."
+            )
         chart(ys, fmt, height=425, interactive=True)
         for group in coincident(ys):
             st.caption("Same line throughout this window  ·  " + "  =  ".join(group))
@@ -162,7 +166,7 @@ with st.container(border=True):
     if len(current):
         st.caption(
             "  ·  ".join(
-                f"{k} differed from the fixed target at {counts[k]} of {len(current)} reviews and ended {cash(v.iloc[-1], 2)} versus fixed"
+                f"{k} changed the target on {counts[k]} of {len(current)} reviews ({v.iloc[-1]:+,.2f} USD vs fixed at the end)"
                 for k, v in gaps.items()
             )
             + "."

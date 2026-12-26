@@ -52,7 +52,7 @@ def test_inclusive_and_missing_closes(prices):
 @pytest.mark.parametrize("sales", [True, False])
 def test_six_paths_same_deposits_and_independent_execution(prices, sales):
     plan = Plan(sales=sales)
-    args = dict(start="2026-04-01", end="2026-12-24")
+    args = {"start": "2026-04-01", "end": "2026-12-24"}
     runs, ledgers = compare(prices, plan, **args)
     paths = scenario_paths(prices, runs, ledgers, plan)
     other = NO_SALES if sales else REBALANCE
@@ -93,6 +93,14 @@ def test_calendar_slider_sync_and_preset_switches():
     app.date_input(key="bt_end").set_value(date(2026, 12, 24)).run()
     assert not app.exception and not app.error
     assert len(app.multiselect[0].value) == 6
+    assert app.radio[1].value == "Return (TWR)"
+    assert any(
+        "1 of 18 reviews" in c.value and "USD vs fixed" in c.value for c in app.caption
+    )
+    for view in ("Wealth", "Gap vs fixed", "Return (TWR)"):
+        app.radio[1].set_value(view).run()
+        assert not app.exception and not app.error
+        assert len(app.multiselect[0].value) == 6
     assert app.radio(key="bt_period").value == "Custom"
     assert any("186 common sessions" in c.value for c in app.caption)
     assert any("Fixed mix  =  Stress only" in c.value for c in app.caption)
