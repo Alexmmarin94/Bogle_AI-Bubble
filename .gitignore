@@ -11,3 +11,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.pyc
+reports/
+.ruff_cache/

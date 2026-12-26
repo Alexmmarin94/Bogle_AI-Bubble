@@ -125,6 +125,11 @@ def refresh(root=ROOT):
                 < pd.read_parquet(path).dropna().date.max()
             ):
                 raise ValueError(f"Stale response for {sid}")
+            if path.exists():
+                # Some providers return only a rolling window. Keep older observations.
+                original = pd.read_parquet(path)
+                prefix = original.loc[original.date < frame.date.min()]
+                frame = pd.concat([prefix, frame], ignore_index=True)
             staged[path] = frame
             time.sleep(0.4)
         for path, frame in staged.items():

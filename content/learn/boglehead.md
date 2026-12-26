@@ -1,5 +1,5 @@
 # Boglehead Intro
-## Booglehead Investing: Simple, Robust, and Built for Long Horizons
+## Boglehead Investing: Simple, Robust, and Built for Long Horizons
 
 Boglehead-style investing is a long-term, low-cost approach popularized by John C. Bogle and a large community of index investors. It emphasizes broad diversification, minimal costs, and disciplined behavior through market cycles. ([Bogleheads][1])
 

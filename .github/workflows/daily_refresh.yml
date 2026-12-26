@@ -42,6 +42,9 @@ jobs:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
         run: python scripts/refresh.py
 
+      - name: Validate accounting before publication
+        run: python scripts/99_update_all.py --offline
+
       - name: Commit and push updated artifacts
         run: |
           set -e
@@ -57,5 +60,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Daily refresh: update data/state"
+          git commit -m "Daily refresh of validated market data"
           git push

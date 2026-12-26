@@ -109,7 +109,13 @@ def macro_snapshot(asof, root=ROOT):
     rows = []
     for k, label in CONTEXT.items():
         path = root / "data/raw/fred" / f"{k}.parquet"
-        row = dict(Series=label, ID=k, Observed="Unavailable", Value=None, Age=None)
+        row = {
+            "Series": label,
+            "ID": k,
+            "Observed": "Unavailable",
+            "Value": None,
+            "Age": None,
+        }
         if path.is_file():
             df = (
                 pd.read_parquet(path, columns=["date", "value"])
