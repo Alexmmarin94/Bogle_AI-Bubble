@@ -1,4 +1,6 @@
+import pandas as pd
 import streamlit as st
+from lab.audit import JOURNAL
 from lab.market import macro_snapshot
 from lab.policy import COMBINED, features
 from lab.ui import chart, default, section, snapshot, stats, status, title
@@ -79,3 +81,27 @@ st.dataframe(macro, hide_index=True, use_container_width=True)
 st.download_button(
     "Download daily signals", x.loc["2012":].to_csv(), "daily-signals.csv", "text/csv"
 )
+
+section(
+    "Recorded observations",
+    "The scheduled job saves the first successful observation for each new close. Historical values above are reconstructed and can change after vendor revisions.",
+)
+if JOURNAL.exists():
+    log = pd.read_csv(JOURNAL)
+    st.dataframe(
+        log[["close_date", "captured_utc", "stress_on", "tech_on", "last_review"]]
+        .tail(10)
+        .iloc[::-1],
+        hide_index=True,
+        use_container_width=True,
+    )
+    st.download_button(
+        "Download observation log", JOURNAL.read_bytes(), "observations.csv", "text/csv"
+    )
+    st.caption(
+        "The if_review columns show conditional targets if the next session were a review. They are hypothetical. Use the UTC capture time to check what was available before a given trade."
+    )
+else:
+    st.caption(
+        "The observation log begins with the next successful refresh. Historical observations will not be backfilled."
+    )

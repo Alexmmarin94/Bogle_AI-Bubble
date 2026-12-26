@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pandas as pd
 import streamlit as st
-from lab.backtest import Plan, paired_interval, summarize
+from lab.backtest import Plan, average_mix_check, paired_interval, summarize
 from lab.market import START, fingerprint
 from lab.policy import ASSETS, COMBINED, FIXED, STRESS, WORLD, Policy
 from lab.ui import cash, chart, pp, result, section, snapshot, stats, table, title
@@ -97,6 +97,37 @@ with st.container(border=True):
     st.caption(
         "TWR removes deposits. Wealth includes them. Sales / year sums the fraction sold at each rebalance and divides by elapsed years. VT is an all-equity reference with a different risk budget. Annualized figures require one year."
     )
+with st.expander("How much comes from changing weights over time?"):
+    check = average_mix_check(market.prices.loc[fixed.index], ledgers[COMBINED], plan)
+    if check is None:
+        st.info("Select a period with at least two review dates.")
+    else:
+        mean, static = check
+        st.write(
+            "The static comparison uses the average combined targets across the selected review dates. Both portfolios have the same cash flows and trading policy."
+        )
+        st.caption(
+            "In hindsight only · " + " / ".join(f"{k} {v:.2%}" for k, v in mean.items())
+        )
+        c = summarize(static)
+        stats(
+            [
+                ("Static ending wealth", cash(c["Ending wealth"]), "Average targets"),
+                (
+                    "Timing difference",
+                    cash(metrics[COMBINED]["Ending wealth"] - c["Ending wealth"]),
+                    "Combined − static",
+                ),
+                (
+                    "Drawdown relief",
+                    pp(metrics[COMBINED]["Max drawdown"] - c["Max drawdown"]),
+                    "Combined − static",
+                ),
+            ]
+        )
+        st.caption(
+            "This comparison uses future information. It is an attribution diagnostic. It does not match realized risk or isolate a causal timing effect."
+        )
 section(
     "How uncertain is the difference?",
     "Paired 95% block-bootstrap intervals for the annualized arithmetic mean of daily return differences. These estimates are conditional on this history and differ from CAGR.",
@@ -110,16 +141,16 @@ for first, second in [(STRESS, FIXED), (COMBINED, STRESS), (COMBINED, FIXED)]:
         rows.append(
             {
                 "Contrast": f"{first} − {second}",
-                "Difference": pp(mean),
-                "Lower": pp(low),
-                "Upper": pp(high),
+                "Difference": f"{mean * 10000:+.2f} bp",
+                "Lower": f"{low * 10000:+.2f} bp",
+                "Upper": f"{high * 10000:+.2f} bp",
                 "Includes zero": "Yes" if low <= 0 <= high else "No",
             }
         )
 if rows:
     st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
     st.caption(
-        "2,000 paired circular resamples. Serial dependence beyond a block, model selection, future regimes and unreleased information are outside these intervals. No adjustment for multiple comparisons."
+        "100 bp = 1 percentage point. 2,000 paired circular resamples. Serial dependence beyond a block, model selection, future regimes and unreleased information are outside these intervals. No adjustment for multiple comparisons."
     )
 else:
     st.info(
@@ -129,7 +160,10 @@ with st.expander("Sensitivity to assumptions"):
     st.write(
         "Change one assumption at a time. Every row compares both rules to a matching fixed mix. This is a robustness check on the same history."
     )
+    scenario_key = (stamp, plan, policy, dates)
     if st.button("Run sensitivity analysis"):
+        st.session_state["sensitivity"] = scenario_key
+    if st.session_state.get("sensitivity") == scenario_key:
         cases = [("Selected settings", plan, policy)]
         cases += [
             (f"{bp} bp cost", replace(plan, bps=bp), policy)
@@ -146,7 +180,13 @@ with st.expander("Sensitivity to assumptions"):
             for d in (1, 2, 5)
             if d != lag
         ]
-        cases += [("Alternate trading mode", replace(plan, sales=not sales), policy)]
+        cases += [
+            (
+                "Contributions only" if sales else "Full rebalance",
+                replace(plan, sales=not sales),
+                policy,
+            )
+        ]
         tests = []
         with st.spinner("Replaying matched portfolios…"):
             for name, account, rule in cases:

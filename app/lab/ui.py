@@ -109,7 +109,7 @@ def chart(
             line=dict(width=2.1, color=color),
             fill="tozeroy" if shaded else None,
             fillcolor="rgba(0,133,117,0.09)",
-            hovertemplate="%{y:" + fmt + "}<extra></extra>",
+            hovertemplate=name + "  %{y:" + fmt + "}<extra></extra>",
         )
     if threshold is not None:
         fig.add_hline(
@@ -117,7 +117,7 @@ def chart(
         )
     fig.update_layout(
         height=height,
-        margin=dict(l=4, r=12, t=8, b=0),
+        margin=dict(l=62 if "$" in fmt else 46, r=20, t=18, b=32),
         hovermode="x unified",
         font=dict(family="Arial, sans-serif", color="#506770", size=12),
         plot_bgcolor="rgba(0,0,0,0)",
@@ -126,6 +126,7 @@ def chart(
         showlegend=len(series) > 1,
         dragmode=False,
         xaxis=dict(
+            automargin=True,
             showgrid=False,
             showline=False,
             nticks=7,
@@ -133,6 +134,7 @@ def chart(
             hoverformat="%d %b %Y",
         ),
         yaxis=dict(
+            automargin=True,
             tickformat=fmt,
             nticks=6,
             gridcolor="#e1e9e7",

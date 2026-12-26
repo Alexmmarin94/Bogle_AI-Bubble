@@ -109,3 +109,20 @@ def test_duplicate_or_missing_prices_fail_closed(quotes):
         validate(dict(quotes, VTI=pd.concat([x, x.tail(1)])))
     with pytest.raises(ValueError):
         validate(dict(quotes, VTI=x.assign(adjClose=np.nan)))
+
+
+def test_journal_never_backfills_or_revises(tmp_path):
+    from dataclasses import replace
+
+    from lab.audit import record
+
+    m = load_market()
+    path = tmp_path / "audit.csv"
+    now = m.through.tz_localize("UTC") + pd.Timedelta(days=1)
+    assert record(m, "initial", now, path)
+    original = path.read_bytes()
+    assert not record(m, "changed", now, path)
+    assert not record(replace(m, prices=m.prices.iloc[:-1]), "older", now, path)
+    assert path.read_bytes() == original and len(pd.read_csv(path)) == 1
+    with pytest.raises(ValueError):
+        record(m, "future", now - pd.Timedelta(days=3), tmp_path / "future.csv")

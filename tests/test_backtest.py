@@ -97,3 +97,15 @@ def test_start_between_reviews_does_not_create_spurious_contribution():
     for run in runs.values():
         assert run.flow.sum() == 1000
         assert paired_interval(run, run) is None
+
+
+def test_ex_post_control_never_mutates_live_weights():
+    from lab.backtest import average_mix_check
+
+    p, l = simple_path([5, 6, 9, 10])
+    l.loc[l.index[2:], list(ASSETS)] = [0.52, 0.23, 0.25]
+    before = l.copy()
+    mean, path = average_mix_check(p, l, Plan())
+    pd.testing.assert_frame_equal(l, before)
+    np.testing.assert_allclose(mean, [0.54, 0.235, 0.225])
+    np.testing.assert_allclose(path[list(ASSETS)].values, np.tile(mean, (len(path), 1)))

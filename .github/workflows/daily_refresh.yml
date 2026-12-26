@@ -51,7 +51,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add -- data/raw/tiingo/*.parquet data/raw/fred/*.parquet
+          git add -- data/raw/tiingo/*.parquet data/raw/fred/*.parquet data/audit/observations.csv
           if git ls-files --error-unmatch .streamlit/secrets.toml >/dev/null 2>&1; then exit 1; fi
 
           # No-op if nothing changed

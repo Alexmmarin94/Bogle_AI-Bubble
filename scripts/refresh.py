@@ -144,3 +144,8 @@ def refresh(root=ROOT):
 
 if __name__ == "__main__":
     refresh()
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        from lab.audit import record
+        from lab.market import load_market
+
+        record(load_market(), os.environ["GITHUB_SHA"], pd.Timestamp.now(tz="UTC"))

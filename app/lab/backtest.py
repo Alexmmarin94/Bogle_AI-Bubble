@@ -171,3 +171,14 @@ def paired_interval(active, reference, block=63, draws=2000):
     means = (cs[starts + lengths] - cs[starts]).sum(axis=1) * 252 / n
     lo, hi = np.quantile(means, [0.025, 0.975])
     return diff.mean() * 252, lo, hi
+
+
+def average_mix_check(panel, ledger, plan):
+    """Ex-post attribution only. Never feed sample means to the live policy."""
+    dates = ledger.index.intersection(panel.index)
+    if len(dates) < 2:
+        return None
+    constant = ledger.loc[dates].copy()
+    mean = constant[list(ASSETS)].mean()
+    constant.loc[:, list(ASSETS)] = mean.to_numpy()
+    return mean, simulate(panel, constant, plan)

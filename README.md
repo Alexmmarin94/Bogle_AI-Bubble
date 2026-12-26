@@ -52,6 +52,10 @@ The [daily job](.github/workflows/daily_refresh.yml) runs at 06:30 UTC and suppo
 
 Complete histories are reloaded for eight ETFs to keep historical adjustments consistent across distributions and splits. Only validated files are published. Tiingo adjusted prices are treated as total-return proxies. No missing price is forward-filled. The most recent valid session and any data quarantine are visible in the interface.
 
+### Forward monitoring
+
+The refresh records just the latest observed close in `data/audit/observations.csv`, preserving the first capture time, code revision, signal states and conditional next-review weights. The log starts at deployment. It never retroactively fills missing dates. Use each timestamp to determine whether a reading was available at a real decision time. These observations are separate from all reconstructed performance.
+
 ### Changes from version 1
 
 The current app computes its targets and paths from the same pure functions on demand. Old screenshots, generated `data/state` tables, research notes predating this protocol and numbered scripts 01–08 are historical materials. Their assumptions, backtest results and indicator labels are superseded. The deployed entry point and the four existing page routes remain available.
