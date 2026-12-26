@@ -1,5 +1,6 @@
 import streamlit as st
 from lab.backtest import summarize
+from lab.guide import guide, note
 from lab.policy import ASSETS, COMBINED, FIXED
 from lab.ui import cash, chart, default, mix, pp, section, status, title
 
@@ -13,16 +14,26 @@ weights = latest[list(ASSETS)].astype(float).to_numpy()
 title(
     "Portfolio overview",
     "What did the signals change?",
-    "Compare a fixed 80/20 portfolio with two experimental rules for market stress and tech leadership.",
+    "Start with 80% stocks and 20% bonds. Would holding more bonds in stressed markets and moving some US stocks abroad during tech booms have helped?",
 )
+guide("Overview")
+if abs(delta) < 0.5:
+    impact = "The difference between the two balances is less than fifty cents."
+else:
+    direction = "ahead of" if delta > 0 else "behind"
+    impact = f"With the same deposits, the two rules finished {cash(abs(delta))} {direction} the fixed mix after costs."
 st.html(f"""<div class="pair"><div class="panel hero">
 <div class="topline"><span class="label">Strategic allocation</span><span class="tag">Fixed mix</span></div>
-{mix()}<div class="note">The reference keeps 70% of its stock allocation in the US.</div></div>
+{mix()}<div class="note">For every USD 100, the reference targets 56 in US stocks, 24 in international stocks and 20 in US bonds.</div></div>
 <div class="panel"><div class="topline"><span class="label">Impact of both rules</span><span class="tag">{fixed.index[0]:%b %Y} – {fixed.index[-1]:%b %Y}</span></div>
 <div class="impact">{cash(delta)}</div>
-<div class="copy">Difference in ending wealth versus the fixed mix, after simulated trading costs.</div>
+<div class="copy">{impact}</div>
 <div class="readout"><div><div class="label">Drawdown relief</div><div class="num">{pp(dd)}</div></div>
 <div><div class="label">Change in CAGR</div><div class="num">{pp(other["CAGR"] - stats["CAGR"])}</div></div></div></div></div>""")
+note(
+    "Risk and return.",
+    f"The worst drop was {abs(stats['Max drawdown']):.2%} for Fixed mix and {abs(other['Max drawdown']):.2%} for Stress + tech. Annual compound growth (CAGR) was {stats['CAGR']:.2%} and {other['CAGR']:.2%}, respectively. The cards show the differences in percentage points (pp).",
+)
 with st.container(border=True):
     section(
         "Portfolio history",
@@ -33,6 +44,14 @@ with st.container(border=True):
         ["Wealth", "Wealth gap", "Drawdown", "Growth of $1"],
         horizontal=True,
         label_visibility="collapsed",
+    )
+    st.caption(
+        {
+            "Wealth": "Account value includes new deposits. Use Growth of $1 to see performance without that cash.",
+            "Wealth gap": "Above zero, the two rules have more money than Fixed mix. Below zero, they have less.",
+            "Drawdown": "Each line measures the fall from its own previous high, excluding deposits. Returning to zero means recovery.",
+            "Growth of $1": "A value of 1.50 means a 50% gain after costs. Both paths strip out deposits.",
+        }[option]
     )
     if option == "Wealth gap":
         chart(
@@ -52,12 +71,16 @@ with st.container(border=True):
     )
 section(
     "Latest observations",
-    "Each condition must hold at the latest close and on at least five of the last seven sessions.",
+    "A signal needs five hits in seven sessions, including the latest close. Targets can change only at the two scheduled reviews each month.",
 )
 status()
 st.caption(
     f"Last simulated target · {latest.name:%d %b %Y} using {latest.observed:%d %b} data · "
     + "   /   ".join(f"{k} {v:.1%}" for k, v in zip(ASSETS, weights))
+)
+st.page_link(
+    "pages/04_Learn_Glossary.py",
+    label="Learn how the rules work with two hands-on examples →",
 )
 st.page_link(
     "pages/03_Portfolio_Actions_Backtest.py",

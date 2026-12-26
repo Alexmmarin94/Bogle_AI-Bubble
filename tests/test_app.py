@@ -14,7 +14,7 @@ def test_routes_and_controls():
     app.switch_page("pages/03_Portfolio_Actions_Backtest.py").run()
     app.selectbox[0].select("Contributions only").run()
     assert not app.exception and not app.error
-    app.button[0].click().run()
+    app.button(key="run_sensitivity").click().run()
     assert not app.exception and len(app.dataframe) >= 4
     app.switch_page("pages/04_Learn_Glossary.py").run()
     assert not app.exception and not app.error

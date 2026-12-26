@@ -23,7 +23,11 @@ pages = [
         title="Backtest",
         url_path="Portfolio_Actions_Backtest",
     ),
-    st.Page("pages/04_Learn_Glossary.py", title="Method", url_path="Learn_Glossary"),
+    st.Page(
+        "pages/04_Learn_Glossary.py",
+        title="Learn & glossary",
+        url_path="Learn_Glossary",
+    ),
 ]
 page = st.navigation(pages, position="hidden")
 market = snapshot()

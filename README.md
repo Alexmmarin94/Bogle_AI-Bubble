@@ -21,7 +21,9 @@ The default simulation starts in January 2012. It invests USD 1,000 plus USD 250
 - **Portfolio** calculates purchases, sales, estimated costs, remaining drift and the minimum contribution needed to rebalance without selling.
 - **Signals** explains stress, leadership, rolling ranks and confirmation. Revised FRED figures are context only.
 - **Backtest** opens with six time-weighted return paths to separate performance from deposits. Switch to Wealth to compare account balances or Gap vs fixed to inspect small differences. It includes a fixed split of new money with no sales, both signal execution modes, the matched comparisons and VT. Choose a quick period, edit either date or drag the date slider to rerun. Chart zoom only changes the view. Separate dollar gaps and overlap labels make close paths easier to interpret.
-- **Method** documents assumptions, signal timing, warm-up, data checks and limits.
+- **[Learn & glossary](https://bogleai-bubble-3gnctcftcpciv3izgvssyt.streamlit.app/Learn_Glossary)** offers a first tour, a signal simulator, a deposit experiment, a searchable glossary and the full research protocol under **Method & data**. The Rules lab uses the same confirmation and weight limits as the backtest. The teaching examples run separately from investor inputs.
+
+Open **Glossary** beside a page guide to look up a term without leaving the current experiment. Search accepts English names and tickers as well as common Spanish terms such as *caída máxima*, *rebalanceo* and *rentabilidad*.
 
 ### Interpretation
 
