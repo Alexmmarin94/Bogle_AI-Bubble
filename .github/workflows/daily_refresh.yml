@@ -3,6 +3,9 @@ name: Daily refresh (data + state)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/refresh.py']
   schedule:
     # Daily at 06:30 UTC (07:30 Madrid in winter, 08:30 in summer)
     - cron: "30 6 * * *"
@@ -37,7 +40,7 @@ jobs:
           STREAMLIT_SECRETS_TOML: ${{ secrets.STREAMLIT_SECRETS_TOML }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
-        run: python scripts/99_update_all.py
+        run: python scripts/refresh.py
 
       - name: Commit and push updated artifacts
         run: |
@@ -45,7 +48,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add -- data/raw/tiingo/*.parquet data/raw/fred/*.parquet data/state/
+          git add -- data/raw/tiingo/*.parquet data/raw/fred/*.parquet
           if git ls-files --error-unmatch .streamlit/secrets.toml >/dev/null 2>&1; then exit 1; fi
 
           # No-op if nothing changed
