@@ -2,7 +2,7 @@
 
 [Open the Streamlit app](https://bogleai-bubble-3gnctcftcpciv3izgvssyt.streamlit.app/) · [Research protocol](content/learn/daily_state_tilts_and_indicators.md) · [Test runs](https://github.com/Alexmmarin94/Bogle_AI-Bubble/actions/workflows/test.yml)
 
-**What does a tactical rule add to a simple three-fund portfolio after trading costs?** This research dashboard holds the funding schedule and execution policy constant and changes one decision rule at a time. It also lets you plan a contribution with your own example balances.
+**Can market signals improve a simple index portfolio?** John C. Bogle championed broad diversification, low costs and staying invested for the long term. Our three-fund reference applies those principles. The 80/20 allocation, review dates and tactical rules are choices for this study. The matched comparisons hold the funding schedule and execution policy constant and change one decision rule at a time. It also lets you plan a contribution with your own example balances.
 
 ## How to read the experiment
 
@@ -17,11 +17,11 @@ These are hypothetical scenarios. Tech leadership is a proxy for concentration. 
 
 The default simulation starts in January 2012. It invests USD 1,000 plus USD 250 at the first common close on or after the 1st and 15th, including the first session. It uses prior-close signals and assumes 5 bp per dollar traded on both purchases and sales. The web app lets you vary dates, deposits, costs, execution lag, signal cutoffs and whether selling is allowed.
 
-- **Overview** compares ending balances, compound growth and drawdown. Growth of one dollar excludes deposits.
+- **Overview** compares ending balances, compound growth and drawdown. Choose a period or drag a rectangle to zoom in Portfolio history. Double-click to reset the zoom. Chart windows keep existing holdings, prior peaks and cumulative growth. The summary always covers the full history. Use Backtest for a fresh start.
 - **Portfolio** calculates purchases, sales, estimated costs, remaining drift and the minimum contribution needed to rebalance without selling.
 - **Signals** explains stress, leadership, rolling ranks and confirmation. Revised FRED figures are context only.
 - **Backtest** opens with six time-weighted return paths to separate performance from deposits. Switch to Wealth to compare account balances or Gap vs fixed to inspect small differences. It includes a fixed split of new money with no sales, both signal execution modes, the matched comparisons and VT. Choose a quick period, edit either date or drag the date slider to rerun. Chart zoom only changes the view. Separate dollar gaps and overlap labels make close paths easier to interpret.
-- **[Learn & glossary](https://bogleai-bubble-3gnctcftcpciv3izgvssyt.streamlit.app/Learn_Glossary)** offers a first tour, a signal simulator, a deposit experiment, a searchable glossary and the full research protocol under **Method & data**. The Rules lab uses the same confirmation and weight limits as the backtest. The teaching examples run separately from investor inputs.
+- **[Learn & glossary](https://bogleai-bubble-3gnctcftcpciv3izgvssyt.streamlit.app/Learn_Glossary)** explains Bogle’s philosophy with an interactive fee comparison and a rebalancing example. It also offers a first tour, a signal simulator, a deposit experiment, a searchable glossary and the full research protocol under **Method & data**. The Rules lab uses the same confirmation and weight limits as the backtest. The teaching examples run separately from investor inputs.
 
 Open **Glossary** beside a page guide to look up a term without leaving the current experiment. Search accepts English names and tickers as well as common Spanish terms such as *caída máxima*, *rebalanceo* and *rentabilidad*.
 

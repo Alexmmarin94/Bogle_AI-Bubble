@@ -32,3 +32,9 @@ def cash_example(first, second, deposit):
         end - 1000 - deposit,
         (1 + first) * (1 + second) - 1,
     ]
+
+
+def fee_path(years, annual_fee, initial=10000.0, gross_return=0.06):
+    """Deduct each year's percentage fee after growth. Year zero is the initial balance."""
+    factor = (1 + gross_return) * (1 - annual_fee)
+    return pd.Series(initial * factor ** np.arange(years + 1), name="balance")

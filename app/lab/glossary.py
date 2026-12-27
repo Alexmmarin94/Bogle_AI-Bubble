@@ -7,6 +7,26 @@ import unicodedata
 TERMS = {
     "Portfolio basics": [
         (
+            "John C. Bogle / Bogleheads",
+            "Vanguard founder John Bogle advocated broad, low-cost index investing and long-term discipline. The Bogleheads community applies those ideas in many ways. The 80/20 mix and signal rules are choices we made for this experiment.",
+            "jack filosofía bogle inversión pasiva indexada",
+        ),
+        (
+            "Index fund",
+            "A fund that aims to follow a benchmark such as a broad stock index. It can hold all constituents or a representative sample. An index fund still bears the risks of the market it tracks.",
+            "fondo indexado indice passive investing",
+        ),
+        (
+            "Expense ratio",
+            "Annual fund operating expenses as a share of assets. At 0.10%, an average balance of USD 10,000 costs about USD 10 per year. The backtest uses fund prices that already reflect these expenses. It models trading fees separately.",
+            "TER costes gastos corrientes comisión anual",
+        ),
+        (
+            "Market timing",
+            "Changing exposure in response to a view about the market. Restoring a fixed stock weight after a decline is rebalancing. Changing that target in response to market stress is a tactical decision.",
+            "gestión táctica timing",
+        ),
+        (
             "Stock / equity",
             "A share of ownership in a company. The equity weight adds US and international stocks. In the fixed mix it is 56% + 24% = 80%.",
             "acciones renta variable",

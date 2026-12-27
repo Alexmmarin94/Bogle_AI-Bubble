@@ -111,9 +111,11 @@ def chart(
     ylabel="",
     threshold=None,
     interactive=False,
+    xlabel="",
 ):
     colors = colors or COLORS
     fig = go.Figure()
+    x_index = next(iter(series.values())).index
     for name, y in series.items():
         color = colors.get(name, "#008575")
         fig.add_scatter(
@@ -121,10 +123,10 @@ def chart(
             y=y,
             name=name,
             mode="lines",
-            line=dict(
-                width=2.1,
-                color=color,
-                dash={
+            line={
+                "width": 2.1,
+                "color": color,
+                "dash": {
                     STRESS: "dot",
                     SPLIT: "longdash",
                     NO_SALES: "dashdot",
@@ -133,7 +135,7 @@ def chart(
                 }.get(name, "solid")
                 if interactive
                 else "solid",
-            ),
+            },
             fill="tozeroy" if shaded else None,
             fillcolor="rgba(0,133,117,0.09)",
             hovertemplate=name + "  %{y:" + fmt + "}<extra></extra>",
@@ -144,31 +146,37 @@ def chart(
         )
     fig.update_layout(
         height=height,
-        margin=dict(l=62 if "$" in fmt else 46, r=20, t=18, b=32),
+        margin={"l": 62 if "$" in fmt else 46, "r": 20, "t": 18, "b": 32},
         hovermode="x unified",
-        font=dict(family="Arial, sans-serif", color="#506770", size=12),
+        font={"family": "Arial, sans-serif", "color": "#506770", "size": 12},
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        legend=dict(orientation="h", y=1.04, x=0, yanchor="bottom"),
+        legend={"orientation": "h", "y": 1.04, "x": 0, "yanchor": "bottom"},
         showlegend=len(series) > 1,
         dragmode="zoom" if interactive else False,
-        xaxis=dict(
-            automargin=True,
-            showgrid=False,
-            showline=False,
-            nticks=7,
-            fixedrange=not interactive,
-            hoverformat="%d %b %Y",
-        ),
-        yaxis=dict(
-            automargin=True,
-            tickformat=fmt,
-            nticks=6,
-            gridcolor="#e1e9e7",
-            zeroline=False,
-            title=ylabel,
-            fixedrange=not interactive,
-        ),
+        xaxis={
+            "automargin": True,
+            "showgrid": False,
+            "showline": False,
+            "nticks": 7,
+            "fixedrange": not interactive,
+            "title": xlabel or None,
+            "hoverformat": "%d %b %Y"
+            if isinstance(x_index, pd.DatetimeIndex)
+            else None,
+            "dtick": 1
+            if isinstance(x_index, pd.RangeIndex) and len(x_index) <= 7
+            else None,
+        },
+        yaxis={
+            "automargin": True,
+            "tickformat": fmt,
+            "nticks": 6,
+            "gridcolor": "#e1e9e7",
+            "zeroline": False,
+            "title": ylabel,
+            "fixedrange": not interactive,
+        },
     )
     st.plotly_chart(
         fig,

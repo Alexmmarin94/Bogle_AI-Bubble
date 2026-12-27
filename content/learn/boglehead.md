@@ -114,8 +114,3 @@ This page explains the philosophy. Separately, the app will include a dedicated 
 [4]: https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/how-fees-and-expenses-affect-your-investment-portfolio "How Fees and Expenses Affect Your Investment Portfolio (SEC Investor Bulletin)"
 [5]: https://www.bogleheads.org/wiki/Three-fund_portfolio "Three-fund portfolio (Bogleheads)"
 [6]: https://www.finra.org/investors/insights/dollar-cost-averaging "The Pros and Cons of Dollar-Cost Averaging (FINRA)"
-"""
-path = "/mnt/data/Boglehead_Intro_v2.md"
-with open(path, "w", encoding="utf-8") as f:
-    f.write(content)
-path

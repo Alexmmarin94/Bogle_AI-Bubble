@@ -8,9 +8,9 @@ GUIDES = {
     "Overview": (
         "How to read the comparison",
         [
-            "**Start with the ring.** For every 100 dollars, the reference targets 56 in US stocks, 24 in international stocks and 20 in US bonds. This gives both rules the same starting point.",
+            "**Start with the plan.** Bogle’s approach uses broad index funds and a long holding period. Our example keeps 56 of every 100 dollars in US stocks, 24 in international stocks and 20 in bonds.",
             "**Check the trade-off.** Read the dollar difference alongside the worst loss. A rule can protect a little during a sell-off and still leave less money at the end.",
-            "**Choose your next question.** Open Portfolio to try a deposit, Signals to inspect a trigger, or Backtest to change the dates. Learn & glossary walks through the math.",
+            "**Explore the chart.** A shorter view preserves earlier trades and peaks. Open Backtest to invest from a new starting date. Learn & glossary explains Bogle’s principles and where the two rules depart from them.",
         ],
     ),
     "Portfolio": (

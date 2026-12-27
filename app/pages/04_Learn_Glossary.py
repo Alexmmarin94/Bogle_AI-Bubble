@@ -3,19 +3,28 @@
 import pandas as pd
 import streamlit as st
 from lab.guide import note, reference
-from lab.lessons import cash_example, confirmation_example, target_path
+from lab.lessons import cash_example, confirmation_example, fee_path, target_path
 from lab.market import ASSETS, ROOT
-from lab.ui import cash, mix, section, snapshot, stats, title
+from lab.ui import cash, chart, mix, section, snapshot, stats, title
 
 title(
     "Learn & glossary",
     "How does this portfolio work?",
-    "Start with a three-fund portfolio. Follow a signal into a trade, then see how identical returns can leave you with different balances.",
+    "Start with John Bogle’s case for low-cost index investing. Then see how our three-fund plan works and what changes when we introduce market signals.",
 )
 
+if st.session_state.pop("show_bogle", False):
+    st.session_state["lesson"] = "Bogle’s philosophy"
 lesson = st.radio(
     "Choose a lesson",
-    ["Start here", "Rules lab", "Returns", "Glossary", "Method & data"],
+    [
+        "Start here",
+        "Bogle’s philosophy",
+        "Rules lab",
+        "Returns",
+        "Glossary",
+        "Method & data",
+    ],
     key="lesson",
     horizontal=True,
     label_visibility="collapsed",
@@ -24,8 +33,8 @@ lesson = st.radio(
 
 def start():
     section(
-        "What happens to 100 dollars?",
-        "The fixed mix is the reference for every experiment. Imagine investing USD 100 before fees.",
+        "A Bogle-style portfolio in 100 dollars",
+        "Bogle encouraged investors to diversify broadly, keep costs low and follow a long-term plan. Here is how our example puts those ideas into practice before fees.",
     )
     st.html(f"""<div class="pair"><div class="panel hero">
     <div class="label">The fixed mix</div>{mix()}
@@ -36,7 +45,7 @@ def start():
     <div class="readout"><div class="copy">The 80/20 mix sets a common level of stock exposure for the experiment. Your time horizon and ability to absorb losses may call for a different mix.</div></div></div></div>""")
     section(
         "Where should I start?",
-        "Use these links for a first tour. Return here for the two experiments above.",
+        "Choose Bogle’s philosophy above to try the fee calculator, or follow these links for a tour of the app.",
     )
     for page, label, action in [
         (
@@ -64,7 +73,7 @@ def start():
         left.page_link(f"pages/{page}.py", label=f"{label} →", use_container_width=True)
         right.write(action)
     note(
-        "Try Rules lab next.",
+        "Try Rules lab.",
         "Turn on both signals for one review. Can the bond weight jump straight from 20% to 25%?",
     )
     with st.expander("What makes the fixed portfolio a useful benchmark?"):
@@ -73,6 +82,98 @@ Broad funds spread exposure across many securities. Rebalancing periodically bri
 
 The tactical rules ask whether small departures from this simple approach improve outcomes after costs. VT holds global stocks with no dedicated bond allocation. Comparing VT with an 80/20 portfolio changes both the investments and the amount of equity risk.
 """)
+
+
+def bogle():
+    section(
+        "Why John Bogle favored index funds",
+        "Picking the next winning company is hard. Vanguard founder John C. Bogle argued that ordinary investors could own a broad share of the market, keep costs low and give compounding time to work.",
+    )
+    st.html("""<div class="principles">
+    <article><div class="eyebrow">01 · Diversification</div><h3>Own many businesses</h3>
+    <div class="copy">A broad stock index fund spreads your investment across many companies. One failure matters less, though a market-wide decline can still hurt.</div></article>
+    <article><div class="eyebrow">02 · Cost</div><h3>Keep more of the return</h3>
+    <div class="copy">You can compare recurring fees before investing. Each dollar paid in fees also loses the chance to earn future returns.</div></article>
+    <article><div class="eyebrow">03 · Discipline</div><h3>Stay the course</h3>
+    <div class="copy">Choose a mix you can hold through a downturn. Regular contributions and a rebalancing plan reduce the need to predict the next market move.</div></article>
+    </div>""")
+    with st.container(border=True):
+        section(
+            "What does a higher fee cost over time?",
+            "Imagine two funds owning exactly the same investments. Each starts with USD 10,000 and earns 6% a year before fees. Change the fee or the holding period to see the effect.",
+        )
+        a, b = st.columns(2)
+        years = a.slider("Years invested", 1, 50, 30, key="fee_years")
+        fee = b.slider(
+            "Second fund · annual fee (%)",
+            0.1,
+            2.0,
+            1.0,
+            step=0.1,
+            format="%.2f",
+            key="fee_rate",
+        )
+        lower = fee_path(years, 0.001)
+        higher = fee_path(years, fee / 100)
+        gap = lower.iloc[-1] - higher.iloc[-1]
+        stats(
+            [
+                ("Fund A · 0.10%", cash(lower.iloc[-1]), "Ending balance"),
+                (f"Fund B · {fee:.2f}%", cash(higher.iloc[-1]), "Ending balance"),
+                ("Difference", cash(gap), "Fees and lost growth"),
+            ]
+        )
+        if fee == 0.1:
+            st.caption(
+                "With identical fees the balances match every year, so the two curves coincide."
+            )
+        else:
+            st.caption(
+                f"At the end of year one the difference is USD {lower.iloc[1] - higher.iloc[1]:,.2f}. The gap grows as earlier savings compound."
+            )
+        chart(
+            {"Fund A": lower, "Fund B": higher},
+            "$,.0f",
+            colors={"Fund A": "#087969", "Fund B": "#ad6809"},
+            height=270,
+            xlabel="Years invested",
+        )
+        st.caption(
+            "Illustration only. Each fee is deducted from the balance after that year’s growth. There are no later deposits, taxes or trading costs. "
+            "The backtest uses actual ETF price histories, which already reflect fund expenses. Its separate 5 bp assumption applies to trades."
+        )
+    section(
+        "Would a disciplined investor ever trade?",
+        "Yes. Suppose a portfolio starts with USD 80 in stocks and USD 20 in bonds. Stocks fall 25% while bonds stay flat. The portfolio now holds USD 60 in stocks and USD 20 in bonds.",
+    )
+    st.markdown("""
+| Decision at the next review | Target stock weight | Stock holding after trading | Amount moved from bonds to stocks |
+|---|---:|---:|---:|
+| Restore the original mix | 80% | USD 64.00 | USD 4.00 |
+| Apply our first confirmed stress adjustment | 78% | USD 62.40 | USD 2.40 |
+""")
+    st.caption(
+        "This example assumes no deposit or trading costs. The second row assumes the stress test has separately been confirmed. A price drop alone cannot trigger the rule."
+    )
+    note(
+        "The distinction is the target.",
+        "Both portfolios buy stocks after the fall. Fixed mix restores the original plan. Our stress rule changes the plan by raising the bond target from 20% to 22%.",
+    )
+    section("How to judge our experiment")
+    st.markdown("""
+**The Bogleheads community** applies Bogle’s ideas in several ways. A three-fund portfolio is one example. We chose the 80/20 split, the US share and the twice-monthly review schedule for this study. The stress and tech rules are our own experiments.
+
+**Compare like with like.** Start with Fixed mix and Stress + tech in Overview. Look at the ending balance, the worst loss and the trading costs in Backtest. Did the extra decisions improve the outcome enough to justify them?
+
+**What if VT wins?** One global stock fund also fits a simple indexing approach. VT holds 100% stocks. Comparing it with our 80/20 reference changes exposure to risk as well as portfolio design.
+""")
+    st.page_link(
+        "pages/03_Portfolio_Actions_Backtest.py",
+        label="Compare the fixed plan with the two signals →",
+    )
+    st.markdown(
+        "[John C. Bogle · Investing with Simplicity](https://johncbogle.com/wordpress/wp-content/uploads/2019/08/Investing-with-Simplicity-1-30-99.pdf)  ·  [Vanguard · The history of indexing](https://corporate.vanguard.com/content/corporatesite/us/en/corp/who-we-are/pressroom/press-release-50th-anniversary-vanguard-500-index-fund-083126.html)  ·  [Investor.gov · The impact of fees](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/updated)"
+    )
 
 
 def rules():
@@ -270,6 +371,8 @@ These references explain general concepts. The thresholds and allocation changes
 
 if lesson == "Start here":
     start()
+elif lesson == "Bogle’s philosophy":
+    bogle()
 elif lesson == "Rules lab":
     rules()
 elif lesson == "Returns":
